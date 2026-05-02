@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Power Systems Atlas · Vol. IV — Global Electricity Markets</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter+Tight:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+:root{
+  --bg:#f5f0e8;--bg2:#eee8d8;--bg3:#fffdf8;--card:#fffdf8;
+  --el:#eee8d8;--hov:#e7dec8;
+  --border:rgba(26,22,18,.09);--border2:rgba(26,22,18,.20);
+  --bdhi:rgba(139,30,44,.30);
+  --amber:#8b1e2c;--amber2:#6b1520;
+  --blue:#3a70c8;--green:#2a7a4e;--red:#b83838;--purple:#6b6b78;--teal:#4a8ab8;--gray:#949498;--orange:#c47a22;
+  --pool:#3a70c8;--vol:#4a8ab8;--bilat:#6b6b78;--hyb:#c47a22;--reg:#949498;
+  --nodal:#2a7a4e;--zonal:#3a70c8;--single:#4a8ab8;--cos:#b83838;
+  --explic:#2a7a4e;--cappay:#4a8ab8;--stratres:#3a70c8;--eo:#c47a22;--nocap:#949498;
+  --lib:#2a7a4e;--trans:#3a70c8;--regu:#c47a22;--state:#b83838;
+  --text:#16120e;--text2:#52483e;--text3:#968b76;--text4:#c9bfa6;
+  --fs:'Fraunces',Georgia,serif;--fb:'Inter Tight',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-size:13px;min-height:100vh;overflow-x:hidden;}
+.container{max-width:1700px;margin:0 auto;padding:0 24px;}
+/* HEADER */
+header{border-bottom:1px solid var(--border);padding:14px 0;background:var(--card);}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.hdr-title h1{font-family:var(--fs);font-size:2rem;font-weight:700;letter-spacing:-.01em;color:var(--text);line-height:1.1;}
+.hdr-title p{font-family:var(--fm);font-size:.6rem;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;margin-top:5px;}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.live-badge{font-family:var(--fm);font-size:.6rem;background:rgba(42,122,78,.07);border:1px solid rgba(42,122,78,.25);color:var(--green);padding:4px 12px;letter-spacing:.15em;border-radius:3px;display:flex;align-items:center;gap:6px;}
+.dot{width:5px;height:5px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(42,122,78,.30);}50%{opacity:.7;box-shadow:0 0 0 4px transparent;}}
+.hl-badge{font-family:var(--fm);font-size:.6rem;color:var(--text3);border:1px solid var(--border);background:var(--bg);padding:4px 12px;letter-spacing:.12em;border-radius:3px;}
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;padding:20px 0 14px;}
+.sc{background:var(--card);border:1px solid var(--border);padding:13px 16px;position:relative;overflow:hidden;border-radius:4px;box-shadow:0 1px 4px rgba(26,22,18,.06);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.sc.a::before{background:var(--amber);}.sc.b::before{background:var(--blue);}
+.sc.g::before{background:var(--green);}.sc.r::before{background:var(--red);}
+.sc.p::before{background:var(--purple);}.sc.t::before{background:var(--teal);}
+.sc.o::before{background:var(--orange);}.sc.gr::before{background:var(--gray);}
+.sn{font-family:var(--fm);font-size:1.6rem;font-weight:600;letter-spacing:.02em;line-height:1;}
+.sc.a .sn{color:var(--amber);}.sc.b .sn{color:var(--blue);}.sc.g .sn{color:var(--green);}
+.sc.r .sn{color:var(--red);}.sc.p .sn{color:var(--purple);}.sc.t .sn{color:var(--teal);}
+.sc.o .sn{color:var(--orange);}.sc.gr .sn{color:var(--gray);}
+.sl{font-family:var(--fm);font-size:.55rem;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-top:5px;}
+.ss{font-family:var(--fm);font-size:.55rem;color:var(--text4);margin-top:2px;}
+/* REGIONAL */
+.reg-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding-bottom:14px;}
+.reg-card{background:var(--card);border:1px solid var(--border);padding:11px 13px;text-align:center;border-radius:4px;}
+.reg-name{font-family:var(--fm);font-size:.55rem;color:var(--text3);letter-spacing:.13em;text-transform:uppercase;}
+.reg-num{font-family:var(--fm);font-size:1.5rem;font-weight:600;color:var(--amber);line-height:1;margin-top:2px;}
+.reg-sub{font-family:var(--fm);font-size:.5rem;color:var(--text4);margin-top:3px;line-height:1.5;}
+/* CHARTS */
+.charts{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;padding-bottom:14px;}
+.cc{background:var(--card);border:1px solid var(--border);padding:16px 18px;border-radius:4px;box-shadow:0 1px 4px rgba(26,22,18,.06);}
+.ct{font-family:var(--fm);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.ct::before{content:'';width:2px;height:9px;background:var(--amber);border-radius:1px;}
+.cw{position:relative;height:190px;}
+.clegend{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.cl-item{display:flex;align-items:center;gap:5px;font-family:var(--fm);font-size:.58rem;color:var(--text2);}
+.cl-sq{width:8px;height:8px;border-radius:1px;flex-shrink:0;}
+/* SECTION HEADER */
+.sh{display:flex;align-items:center;gap:10px;padding:10px 0 8px;}
+.sh-line{flex:1;height:1px;background:var(--border);opacity:.7;}
+.sh-txt{font-family:var(--fm);font-size:.56rem;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;}
+/* MAP */
+.map-outer{background:var(--card);border:1px solid var(--border);overflow:hidden;position:relative;border-radius:4px;box-shadow:0 1px 4px rgba(26,22,18,.06);}
+.map-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border);}
+.map-ctrl-label{font-family:var(--fm);font-size:.56rem;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-right:4px;}
+.mode-btn{font-family:var(--fm);font-size:.56rem;background:var(--bg);border:1px solid var(--border);color:var(--text2);padding:4px 11px;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;border-radius:3px;transition:all .14s;}
+.mode-btn:hover{border-color:var(--bdhi);color:var(--amber);background:rgba(139,30,44,.03);}
+.mode-btn.active{background:rgba(139,30,44,.06);border-color:var(--bdhi);color:var(--amber);}
+.map-hint{font-family:var(--fm);font-size:.54rem;color:var(--text4);margin-left:auto;letter-spacing:.04em;}
+#mapSvg{display:block;width:100%;background:var(--bg);}
+.map-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 16px;border-top:1px solid var(--border);min-height:40px;}
+.ml-label{font-family:var(--fm);font-size:.55rem;color:var(--text3);letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;}
+.ml-items{display:flex;gap:10px;flex-wrap:wrap;}
+.ml-item{display:flex;align-items:center;gap:4px;font-family:var(--fm);font-size:.56rem;color:var(--text2);}
+.ml-dot{width:10px;height:10px;border-radius:1px;flex-shrink:0;}
+/* TOOLTIP */
+.map-tooltip{position:fixed;background:var(--card);border:1px solid var(--border);pointer-events:none;padding:8px 12px;font-family:var(--fm);font-size:.58rem;color:var(--text);z-index:9999;min-width:160px;max-width:250px;line-height:1.55;opacity:0;transition:opacity .1s;border-radius:4px;box-shadow:0 4px 12px rgba(26,22,18,.12);}
+.mtt-name{font-family:var(--fs);font-size:.78rem;font-weight:700;color:var(--amber);margin-bottom:3px;}
+/* COUNTRY PANEL */
+.country-panel{position:absolute;top:0;right:0;bottom:0;width:350px;background:var(--card);border-left:1px solid var(--border);overflow-y:auto;transform:translateX(100%);transition:transform .25s;z-index:100;box-shadow:-4px 0 16px rgba(26,22,18,.12);}
+.country-panel.open{transform:translateX(0);}
+.cp-header{padding:13px 15px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.cp-name{font-family:var(--fs);font-size:1.3rem;font-weight:700;letter-spacing:-.01em;color:var(--text);line-height:1.1;}
+.cp-region{font-family:var(--fm);font-size:.55rem;color:var(--amber);letter-spacing:.14em;text-transform:uppercase;margin-top:3px;}
+.cp-close{background:var(--bg);border:1px solid var(--border);color:var(--text3);font-size:.6rem;padding:3px 8px;cursor:pointer;font-family:var(--fm);border-radius:3px;transition:all .14s;flex-shrink:0;}
+.cp-close:hover{border-color:rgba(184,56,56,.4);color:var(--red);}
+.cp-body{padding:13px 15px;}
+.cp-row{margin-bottom:11px;}
+.cp-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px;}
+.cp-label{font-family:var(--fm);font-size:.53rem;color:var(--text3);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px;}
+.cp-val{font-family:var(--fm);font-size:.66rem;color:var(--text2);line-height:1.5;}
+.cp-company{font-family:var(--fb);font-size:.78rem;font-weight:600;color:var(--text);line-height:1.4;}
+.cp-divider{height:1px;background:var(--border);margin:10px 0;}
+/* BADGES */
+.bdg{font-family:var(--fm);font-size:.58rem;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:3px;display:inline-block;margin-top:3px;}
+.bdg-pool{background:rgba(58,112,200,.1);color:var(--pool);border:1px solid rgba(58,112,200,.25);}
+.bdg-vol{background:rgba(74,138,184,.1);color:var(--vol);border:1px solid rgba(74,138,184,.25);}
+.bdg-bilat{background:rgba(107,107,120,.1);color:var(--bilat);border:1px solid rgba(107,107,120,.25);}
+.bdg-hyb{background:rgba(196,122,34,.1);color:var(--orange);border:1px solid rgba(196,122,34,.25);}
+.bdg-reg{background:rgba(148,148,152,.1);color:var(--gray);border:1px solid rgba(148,148,152,.25);}
+.bdg-nodal{background:rgba(42,122,78,.1);color:var(--green);border:1px solid rgba(42,122,78,.25);}
+.bdg-zonal{background:rgba(58,112,200,.1);color:var(--blue);border:1px solid rgba(58,112,200,.25);}
+.bdg-single{background:rgba(74,138,184,.1);color:var(--teal);border:1px solid rgba(74,138,184,.25);}
+.bdg-cos{background:rgba(184,56,56,.1);color:var(--red);border:1px solid rgba(184,56,56,.25);}
+.bdg-explic{background:rgba(42,122,78,.1);color:var(--green);border:1px solid rgba(42,122,78,.25);}
+.bdg-cappay{background:rgba(74,138,184,.1);color:var(--teal);border:1px solid rgba(74,138,184,.25);}
+.bdg-stratres{background:rgba(58,112,200,.1);color:var(--blue);border:1px solid rgba(58,112,200,.25);}
+.bdg-eo{background:rgba(196,122,34,.1);color:var(--orange);border:1px solid rgba(196,122,34,.25);}
+.bdg-nocap{background:rgba(148,148,152,.1);color:var(--gray);border:1px solid rgba(148,148,152,.25);}
+.bdg-lib{background:rgba(42,122,78,.1);color:var(--green);border:1px solid rgba(42,122,78,.25);}
+.bdg-trans{background:rgba(58,112,200,.1);color:var(--blue);border:1px solid rgba(58,112,200,.25);}
+.bdg-regu{background:rgba(196,122,34,.1);color:var(--orange);border:1px solid rgba(196,122,34,.25);}
+.bdg-state{background:rgba(184,56,56,.1);color:var(--red);border:1px solid rgba(184,56,56,.25);}
+.bdg-mb{background:rgba(42,122,78,.07);color:var(--green);border:1px solid rgba(42,122,78,.18);}
+.bdg-tso{background:rgba(148,148,152,.1);color:var(--gray);border:1px solid rgba(148,148,152,.25);}
+.bdg-hbal{background:rgba(196,122,34,.1);color:var(--orange);border:1px solid rgba(196,122,34,.25);}
+.bdg-full{background:rgba(42,122,78,.07);color:var(--green);border:1px solid rgba(42,122,78,.18);}
+.bdg-legal{background:rgba(58,112,200,.07);color:var(--blue);border:1px solid rgba(58,112,200,.18);}
+.bdg-acc{background:rgba(196,122,34,.07);color:var(--orange);border:1px solid rgba(196,122,34,.18);}
+.bdg-integ{background:rgba(184,56,56,.07);color:var(--red);border:1px solid rgba(184,56,56,.18);}
+/* TABLE */
+.tbl-controls{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0 8px;align-items:center;}
+.srch{font-family:var(--fm);font-size:.62rem;background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:3px;outline:none;width:200px;letter-spacing:.04em;}
+.srch:focus{border-color:var(--bdhi);}
+.fsel{font-family:var(--fm);font-size:.58rem;background:var(--card);border:1px solid var(--border);color:var(--text2);padding:5px 10px;border-radius:3px;cursor:pointer;letter-spacing:.04em;}
+.fsel:focus{outline:none;border-color:var(--bdhi);}
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+th{font-family:var(--fm);font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:8px 12px;text-align:left;background:var(--el);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{color:var(--amber);}
+th.sa{color:var(--amber);}
+th.sd::after{content:' ↓';}th.sa::after{content:' ↑';}
+td{font-family:var(--fm);font-size:.62rem;color:var(--text2);padding:8px 12px;border-bottom:1px solid rgba(26,22,18,.05);vertical-align:middle;}
+tr:hover td{background:rgba(238,232,216,.35);}
+tr:last-child td{border-bottom:none;}
+.td-flag{font-size:1rem;margin-right:6px;}
+.td-country{font-weight:600;color:var(--text);font-family:var(--fb);font-size:.72rem;}
+.td-op{font-size:.58rem;color:var(--text3);margin-top:2px;}
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:14px 0;margin-top:4px;background:var(--card);}
+.fi{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.fp{font-family:var(--fm);font-size:.54rem;color:var(--text4);letter-spacing:.1em;font-style:italic;}
+/* HOW TO CITE */
+.cite-section{background:var(--card);border-top:2px solid var(--border);padding:22px 0 20px;}
+.cite-wrap{display:grid;grid-template-columns:auto 1fr 1fr;align-items:start;gap:24px;}
+.cite-eyebrow{display:flex;align-items:center;gap:10px;padding-right:24px;border-right:1px solid var(--border);}
+.cite-glyph{font-family:var(--fs);font-size:2rem;color:var(--amber);line-height:1;font-style:italic;}
+.cite-heading{font-family:var(--fm);font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text3);white-space:nowrap;margin-top:4px;}
+.cite-col-label{font-family:var(--fm);font-size:.52rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:7px;display:flex;align-items:center;gap:8px;}
+.cite-formatted{font-family:var(--fb);font-size:.75rem;color:var(--text2);line-height:1.65;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px 14px;}
+.cite-formatted em{font-style:italic;color:var(--text);}
+.cite-bib{font-family:var(--fm);font-size:.65rem;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px 14px;white-space:pre;overflow-x:auto;line-height:1.7;margin:0;}
+.copy-btn{font-family:var(--fm);font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;background:var(--bg);border:1px solid var(--border);color:var(--text3);padding:2px 8px;border-radius:3px;cursor:pointer;transition:all .14s;}
+.copy-btn:hover{border-color:var(--bdhi);color:var(--amber);}
+.copy-btn.copied{background:rgba(42,122,78,.07);border-color:rgba(42,122,78,.3);color:var(--green);}
+.no-data{text-align:center;padding:40px;color:var(--text3);font-family:var(--fs);font-size:.85rem;font-style:italic;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:#c9bfa6;border-radius:3px;}::-webkit-scrollbar-thumb:hover{background:var(--amber);}
+@media(max-width:1100px){.charts{grid-template-columns:1fr 1fr;}.charts .cc:last-child{grid-column:1/-1;}}
+@media(max-width:700px){.charts{grid-template-columns:1fr;}.charts .cc:last-child{grid-column:auto;}.hdr-title h1{font-size:1.7rem;}.country-panel{width:100%;}.cite-wrap{grid-template-columns:1fr;}.cite-eyebrow{border-right:none;border-bottom:1px solid var(--border);padding-right:0;padding-bottom:14px;}}
+</style>
+</head>
+<body>
+<header>
+<div class="container">
+  <div class="hdr">
+    <div class="hdr-title">
+      <div style="font-family:var(--fm);font-size:.52rem;color:var(--amber);letter-spacing:.2em;text-transform:uppercase;margin-bottom:5px;opacity:.85;">Global Power Systems Atlas &nbsp;·&nbsp; Vol. IV</div>
+      <h1><em style="font-style:italic;color:var(--amber)">⚡</em> Global Electricity Markets</h1>
+      <p>Market structure · Pricing model · Capacity mechanism · Balancing design · Unbundling status · ~80 jurisdictions · End-2025</p>
+    </div>
+    <div class="hdr-right">
+      <span class="live-badge"><span class="dot"></span>REFERENCE DATABASE</span>
+      <span class="hl-badge">81 JURISDICTIONS</span>
+      <span class="hl-badge">S. KÜFEOĞLU · 2026</span>
+    </div>
+  </div>
+</div>
+</header>
+
+<div class="container">
+  <div class="stats" id="statsRow"></div>
+  <div class="reg-row" id="regRow"></div>
+
+  <div class="charts" id="chartsRow">
+    <div class="cc"><div class="ct">Market Structure</div><div class="cw"><canvas id="chartStruct"></canvas></div><div class="clegend" id="lgStruct"></div></div>
+    <div class="cc"><div class="ct">Pricing Model</div><div class="cw"><canvas id="chartPrice"></canvas></div><div class="clegend" id="lgPrice"></div></div>
+    <div class="cc"><div class="ct">Capacity Mechanism by Region</div><div class="cw"><canvas id="chartCap"></canvas></div></div>
+  </div>
+
+  <div class="sh"><div class="sh-line"></div><span class="sh-txt">World Map — Click a country for details</span><div class="sh-line"></div></div>
+</div>
+
+<div class="container" style="padding-bottom:14px;">
+  <div class="map-outer" id="mapOuter">
+    <div class="map-controls">
+      <span class="map-ctrl-label">Colour by:</span>
+      <button class="mode-btn active" onclick="setMode('structure',this)">Market Structure</button>
+      <button class="mode-btn" onclick="setMode('pricing',this)">Pricing Model</button>
+      <button class="mode-btn" onclick="setMode('capacity',this)">Capacity Mechanism</button>
+      <button class="mode-btn" onclick="setMode('status',this)">Liberalisation Status</button>
+      <button class="mode-btn" onclick="setMode('unbundling',this)">Unbundling</button>
+      <span class="map-hint">Scroll to zoom · Click to open panel</span>
+    </div>
+    <svg id="mapSvg"></svg>
+    <div class="map-legend" id="mapLegend"></div>
+    <div class="country-panel" id="countryPanel">
+      <div class="cp-header">
+        <div><div class="cp-name" id="cpName"></div><div class="cp-region" id="cpRegion"></div></div>
+        <button class="cp-close" onclick="closePanel()">✕ Close</button>
+      </div>
+      <div class="cp-body" id="cpBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="sh"><div class="sh-line"></div><span class="sh-txt">Market Database</span><div class="sh-line"></div></div>
+  <div class="tbl-controls">
+    <input class="srch" id="searchInput" placeholder="Search country or operator…" />
+    <select class="fsel" id="regFilter"><option value="">All Regions</option><option>North America</option><option>Europe</option><option>Asia-Pacific</option><option>Latin America</option><option>Middle East & Africa</option></select>
+    <select class="fsel" id="structFilter"><option value="">All Structures</option><option>Mandatory Pool</option><option>Voluntary Pool / Bilateral</option><option>Bilateral</option><option>Hybrid</option><option>Regulated</option></select>
+    <select class="fsel" id="priceFilter"><option value="">All Pricing Models</option><option>Nodal (LMP)</option><option>Zonal</option><option>Single Zone</option><option>Cost-of-Service</option></select>
+    <select class="fsel" id="capFilter"><option value="">All Capacity Mechanisms</option><option>Explicit Market</option><option>Capacity Payment</option><option>Strategic Reserve</option><option>Energy-Only</option><option>None / Regulated</option></select>
+    <select class="fsel" id="statFilter"><option value="">All Statuses</option><option>Liberalized</option><option>Transitioning</option><option>Regulated</option><option>State-controlled</option></select>
+    <span id="tblCount" style="font-family:var(--fm);font-size:.58rem;color:var(--text3);margin-left:auto;"></span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="mainTbl">
+      <thead><tr>
+        <th id="th-country" onclick="sortBy('country')">Country</th>
+        <th onclick="sortBy('region')">Region</th>
+        <th onclick="sortBy('structure')">Market Structure</th>
+        <th onclick="sortBy('pricing')">Pricing Model</th>
+        <th onclick="sortBy('capacity')">Capacity Mechanism</th>
+        <th onclick="sortBy('balancing')">Balancing</th>
+        <th onclick="sortBy('unbundling')">Unbundling</th>
+        <th onclick="sortBy('status')">Status</th>
+        <th onclick="sortBy('launched')">Launched</th>
+      </tr></thead>
+      <tbody id="tblBody"></tbody>
+    </table>
+  </div>
+  <div id="noData" class="no-data" style="display:none">No markets match the selected filters.</div>
+</div>
+
+<footer>
+<div class="container">
+<div class="fi">
+  <span class="fp">SOURCES: IEA Electricity Market Report 2025 · ACER Market Monitoring Report 2024 · IRENA Global Renewable Power Market 2025 · World Bank Energy Sector Management Assistance Programme · CEER Status Review of Capacity Mechanisms 2024 · Florence School of Regulation · Individual TSO / Market Operator Annual Reports 2024/25</span>
+  <span class="fp">DATA UPDATED TO END-2025 · APPROXIMATE VALUES — RESEARCH PURPOSES ONLY · Part of the Global Power Systems Atlas series</span>
+</div>
+</div>
+</footer>
+
+<!-- HOW TO CITE -->
+<section class="cite-section">
+<div class="container">
+  <div class="cite-wrap">
+    <div class="cite-eyebrow">
+      <div>
+        <div class="cite-glyph">❝</div>
+        <div class="cite-heading">How to<br>Cite</div>
+      </div>
+    </div>
+    <div>
+      <div class="cite-col-label">Formatted Citation</div>
+      <div class="cite-formatted">
+        Küfeoğlu, S. (2026). <em>Global Power Systems Atlas, Vol. IV — Global Electricity Markets</em> [Interactive web dashboard]. Retrieved from <span style="color:var(--amber)">https://kufeoglu.github.io/markets/</span>
+      </div>
+      <div style="font-family:var(--fm);font-size:.52rem;color:var(--text4);margin-top:8px;letter-spacing:.06em;">
+        Also available on Google Scholar · DOI registered · Part of the Global Power Systems Atlas series
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px 14px;margin-top:10px;">
+        <div style="font-family:var(--fm);font-size:.52rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">Full Series</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="font-family:var(--fm);font-size:.62rem;color:var(--text2);">Vol. I &nbsp;— Global Transmission System Operators &nbsp;<span style="color:var(--text3)">kufeoglu.github.io/transmission/</span></div>
+          <div style="font-family:var(--fm);font-size:.62rem;color:var(--text2);">Vol. II &nbsp;— PS-RIQ: Regulatory &amp; Institutional Quality Index &nbsp;<span style="color:var(--text3)">kufeoglu.github.io/regulators/</span></div>
+          <div style="font-family:var(--fm);font-size:.62rem;color:var(--text2);">Vol. III — Global Distribution System Operators &nbsp;<span style="color:var(--text3)">kufeoglu.github.io/distribution/</span></div>
+          <div style="font-family:var(--fm);font-size:.62rem;color:var(--text);font-weight:600;">Vol. IV — Global Electricity Markets &nbsp;<span style="color:var(--amber)">kufeoglu.github.io/markets/</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="cite-col-label">BibTeX &nbsp;<button class="copy-btn" id="copyBtnV4" onclick="copyCite('bib-v4','copyBtnV4')">Copy</button></div>
+      <pre class="cite-bib" id="bib-v4">@misc{kufeoglu2026markets,
+  author  = {K{\"u}feo{\u{g}}lu, Sinan},
+  title   = {{Global Power Systems Atlas, Vol. IV ---
+             Global Electricity Markets}},
+  year    = {2026},
+  url     = {https://kufeoglu.github.io/markets/},
+  note    = {Interactive web dashboard. 81 jurisdictions.
+             Market structure, pricing model, capacity
+             mechanism, balancing, unbundling status.
+             Global Power Systems Atlas, Vol. IV.
+             Accessed: \url{https://kufeoglu.github.io/markets/}}
+}</pre>
+    </div>
+  </div>
+</div>
+</section>
+
+<div class="map-tooltip" id="mapTooltip"></div>
+
+<script>
+// ── CITE ─────────────────────────────────────────────────────────────────────
+function copyCite(id,btnId){
+  const text=document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.getElementById(btnId);btn.textContent='Copied ✓';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2200);
+  }).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    const btn=document.getElementById(btnId);btn.textContent='Copied ✓';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2200);
+  });
+}
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const DATA = [
+  // NORTH AMERICA
+  {id:"840",country:"United States",flag:"🇺🇸",region:"North America",structure:"Mandatory Pool",pricing:"Nodal (LMP)",capacity:"Explicit Market",balancing:"Market-based",unbundling:"Full",operator:"PJM · MISO · CAISO · ERCOT · ISO-NE · NYISO · SPP",status:"Liberalized",launched:1998,notes:"~67% of US load served by ISOs/RTOs. PJM is world's largest competitive wholesale market by volume. ERCOT (Texas) uses an energy-only design with high price cap ($5,000/MWh). Non-RTO Western states use bilateral contracts. LMP pricing standard in all organised markets. Capacity markets in PJM, ISO-NE, NYISO and MISO."},
+  {id:"124",country:"Canada",flag:"🇨🇦",region:"North America",structure:"Hybrid",pricing:"Zonal",capacity:"Hybrid",balancing:"Hybrid",unbundling:"Legal",operator:"AESO (Alberta) · IESO (Ontario) · BC Hydro · Hydro-Québec",status:"Transitioning",launched:1996,notes:"Electricity regulation is provincial. Alberta (AESO) was first to deregulate (1996) with a mandatory pool and energy-only design. Ontario (IESO) has a capacity market. BC, Manitoba, Québec and Saskatchewan remain largely regulated with vertically integrated utilities."},
+  {id:"484",country:"Mexico",flag:"🇲🇽",region:"North America",structure:"Mandatory Pool",pricing:"Nodal (LMP)",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"CENACE (MEM)",status:"Transitioning",launched:2016,notes:"2013 energy reform (Peña Nieto) created the Wholesale Electricity Market (MEM), the first nodal LMP market in Latin America. CENACE is the independent system and market operator. Post-2018 administration has partially reversed liberalisation; CFE retains dominant share. Clean Energy Certificates (CELs) act as a capacity incentive."},
+
+  // EUROPE
+  {id:"276",country:"Germany",flag:"🇩🇪",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"EPEX SPOT · EEX (futures)",status:"Liberalized",launched:1998,notes:"Single bidding zone despite ongoing North-South split debate. Energy-only philosophy with strategic reserve (dezentrale Leistungsreserve) as safety net. Part of EU market coupling (EUPHEMIA algorithm). Energiewende driving massive structural change; redispatch costs reaching €4bn+/year due to North-South congestion."},
+  {id:"250",country:"France",flag:"🇫🇷",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Explicit Market",balancing:"Market-based",unbundling:"Legal",operator:"EPEX SPOT · RTE",status:"Liberalized",launched:1999,notes:"Capacity obligation mechanism (marché de capacité) since 2017. EDF retains ~70% generation share despite liberalisation. Unique ARENH mechanism lets competitors purchase nuclear output at a regulated price (42 €/MWh). Major price spikes in 2022 due to nuclear fleet unavailability."},
+  {id:"826",country:"United Kingdom",flag:"🇬🇧",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Full",operator:"N2EX · Epex UK · NESO (balancing)",status:"Liberalized",launched:1990,notes:"Pioneer of liberalisation (1990 Pool → NETA 2001 → BETTA 2005). T-4/T-1 Capacity Market auctions since 2014. Contracts for Difference (CfD) support renewables. REMA (Review of Electricity Market Arrangements) is examining zonal pricing introduction. NESO (National Energy System Operator) became independent of National Grid in 2024."},
+  {id:"724",country:"Spain",flag:"🇪🇸",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"Market-based",unbundling:"Full",operator:"OMIE (Iberian day-ahead) · REE",status:"Liberalized",launched:1998,notes:"Part of MIBEL (Mercado Ibérico de Electricidade) with Portugal since 2007. 'Iberian Mechanism' (2022) capped gas prices for power generation, suppressing prices below European levels during the energy crisis. Capacity payments (pagos por capacidad) provide adequacy signals."},
+  {id:"380",country:"Italy",flag:"🇮🇹",region:"Europe",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Explicit Market",balancing:"Market-based",unbundling:"Full",operator:"GME (Gestore Mercati Energetici) · Terna",status:"Liberalized",launched:2004,notes:"Six bidding zones (North, Centre-North, Centre-South, South, Sicily, Sardinia) reflect transmission constraints between North and South. Sicily and Sardinia are isolated island zones. Explicit Capacity Market (Mercato della Capacità) launched 2022 after years of regulatory development. Italy is a net electricity importer, relying on France and Switzerland."},
+  {id:"528",country:"Netherlands",flag:"🇳🇱",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"EPEX SPOT · TenneT",status:"Liberalized",launched:1999,notes:"Separated from the Germany-Luxembourg-Austria bidding zone in 2018 due to persistent congestion (ACER decision). TenneT operates both Dutch and German transmission networks. No explicit capacity market — reliability addressed via interconnection and a strategic reserve. Accelerating offshore wind build-out in the North Sea."},
+  {id:"056",country:"Belgium",flag:"🇧🇪",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Explicit Market",balancing:"Market-based",unbundling:"Full",operator:"EPEX SPOT · Elia",status:"Liberalized",launched:2000,notes:"Capacity Remuneration Mechanism (CRM) launched in 2021 following concerns over nuclear phase-out security. Y-4 and Y-1 auctions. Elia is a European leader in balancing market design. Strong interconnection with France, Netherlands, Germany and Luxembourg. Doel and Tihange nuclear life extensions agreed 2023."},
+  {id:"752",country:"Sweden",flag:"🇸🇪",region:"Europe",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Svenska kraftnät",status:"Liberalized",launched:1996,notes:"Split into 4 bidding zones (SE1–SE4) in 2011 due to transmission constraints. SE4 (south) typically has higher prices than SE1 (north). Dominated by hydro and nuclear. Sweden has been pushing for SE3+SE4 zone merger. Strategic reserve (effektreserv) provides adequacy backstop. Part of Nordic-Baltic integrated market."},
+  {id:"578",country:"Norway",flag:"🇳🇴",region:"Europe",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Statnett",status:"Liberalized",launched:1993,notes:"World's first liberalised electricity market (1991–1993). ~90%+ hydro generation. 5 bidding zones (NO1–NO5). Hydro reservoirs act as natural storage. High price volatility during drought periods. Controversial cable exports to UK (North Sea Link) and Germany (NordLink) debated domestically. Nord Pool was founded here."},
+  {id:"208",country:"Denmark",flag:"🇩🇰",region:"Europe",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Energinet",status:"Liberalized",launched:1999,notes:"Two bidding zones: DK1 (Jutland, Continental synchronous area) and DK2 (Zealand/Copenhagen, Nordic synchronous area) linked by HVDC. World leader in wind integration (>50% annual share). Strong interconnections with Germany (DK1), Sweden and Germany (DK2). Energinet is TSO and gas system operator."},
+  {id:"246",country:"Finland",flag:"🇫🇮",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Fingrid",status:"Liberalized",launched:1997,notes:"Single Finnish bidding zone; joined Nord Pool 1997. Olkiluoto 3 (1,600 MW EPR) commenced commercial operation in April 2023, significantly affecting Nordic spot prices. Strong interconnections with Sweden and Estonia (Estlink 1 & 2). Market occasionally decouples from Nordic due to congestion on Swedish cross-zonal capacity."},
+  {id:"620",country:"Portugal",flag:"🇵🇹",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"Market-based",unbundling:"Full",operator:"OMIE · REN",status:"Liberalized",launched:2007,notes:"Part of MIBEL (Iberian Electricity Market) with Spain. Portugal achieved near-100% renewable generation for sustained periods. 2022 'Iberian mechanism' capped gas prices for Iberian power generation, diverging prices from rest of Europe. REN is the TSO and gas transmission operator. Significant pumped hydro capacity."},
+  {id:"300",country:"Greece",flag:"🇬🇷",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Legal",operator:"HEnEx · ADMIE (IPTO)",status:"Transitioning",launched:2020,notes:"Hybrid Electricity Market (HREM) launched 2020, replacing the former Day-Ahead Scheduling system. Based on EU Target Model. PPC (Public Power Corporation) retains significant market share despite privatisation efforts. Island grids (>50 islands) present RES integration challenges. Greece is becoming a regional energy hub (EuroAsia Interconnector, GRTE interconnection)."},
+  {id:"616",country:"Poland",flag:"🇵🇱",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Legal",operator:"TGE · PSE",status:"Transitioning",launched:2000,notes:"Capacity Market launched 2021 to secure adequacy during coal-to-clean transition (~70% coal generation in 2023). PSE manages significant redispatch for RES integration. Four dominant vertically-integrated groups (PGE, ENEA, TAURON, ENERGA) retain majority market share. EU ETS is the key driver of accelerating transition."},
+  {id:"756",country:"Switzerland",flag:"🇨🇭",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"EPEX SPOT · Swissgrid",status:"Liberalized",launched:2009,notes:"Not EU member but physically integrated into European market. 2009 partial liberalisation (large consumers); Electricity Act referendum 2023 approved full liberalisation for all consumers. Major transit hub for European power flows. Bilateral agreement negotiations with EU on electricity market integration ongoing. Dominated by hydropower (~60%)."},
+  {id:"040",country:"Austria",flag:"🇦🇹",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"EXAA · EPEX SPOT · APG",status:"Liberalized",launched:2001,notes:"Separated from Germany-Luxembourg bidding zone in October 2018 (ACER decision due to persistent congestion). Heavily reliant on hydro (~60%). Near-100% renewable electricity target by 2030. Strong interconnection with Germany, Czech Republic, Slovakia, Hungary, Slovenia and Italy. APG is TSO, part of ENTSO-E."},
+  {id:"792",country:"Turkey",flag:"🇹🇷",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"EPİAŞ · TEİAŞ",status:"Transitioning",launched:2006,notes:"EPİAŞ (Enerji Piyasaları İşletme A.Ş.) operates day-ahead, intraday and balancing markets. Electricity Market Law 2001 initiated liberalisation. Private generation share ~70%. EMRA is the regulator. Capacity mechanism under reform. Turkey bridges European and Asian power systems; exploring interconnections with Middle East and Caucasus."},
+  {id:"643",country:"Russia",flag:"🇷🇺",region:"Europe",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Accounting",operator:"ATS (Administrator of Trading System) · SO UES",status:"State-controlled",launched:2006,notes:"Two competitive price zones (European Russia/Urals; Siberia). Non-price zones (Kaliningrad, Far East) remain cost-of-service regulated. KOM (Competitive Capacity Selection) provides long-term adequacy signals. Post-2003 reform broke up Soviet-era RAO UES. Despite market structures, state retains significant influence through Rosatom, RusHydro, Inter RAO and Gazprom Energy."},
+
+  // ASIA-PACIFIC
+  {id:"036",country:"Australia",flag:"🇦🇺",region:"Asia-Pacific",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Energy-Only",balancing:"Market-based",unbundling:"Full",operator:"AEMO (NEM) · ERA (WEM)",status:"Liberalized",launched:1998,notes:"National Electricity Market (NEM) covers eastern/southern Australia (5 regional zones). World's purest energy-only market design with high price cap (A$16,600/MWh). 5-minute settlement since 2021. Western Australia has a separate wholesale market (WEM) with capacity mechanism. AEMO's ISP guides network investment. Rapid renewable transition creating new challenges for market design (negative prices, storage)."},
+  {id:"554",country:"New Zealand",flag:"🇳🇿",region:"Asia-Pacific",structure:"Mandatory Pool",pricing:"Nodal (LMP)",capacity:"Energy-Only",balancing:"Market-based",unbundling:"Full",operator:"Electricity Authority · Transpower",status:"Liberalized",launched:1996,notes:"~244 pricing nodes — one of world's most sophisticated nodal markets. Dominated by 5 'gentailers' (generator-retailers). ~80%+ renewable (mainly hydro and geothermal). Lake inflow (hydro storage) is the primary price signal. High seasonal price volatility. Full nodal pricing since 2010 (replacing a simplified zonal model)."},
+  {id:"392",country:"Japan",flag:"🇯🇵",region:"Asia-Pacific",structure:"Voluntary Pool / Bilateral",pricing:"Zonal",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"JEPX · OCCTO",status:"Transitioning",launched:2016,notes:"10 regional zones reflecting former EPCO monopoly territories. Full retail liberalisation in 2016. JPEXday-ahead volume growing but bilateral contracts still dominant (>80% of energy). Long-term Decarbonisation Auctions (capacity market) launched 2024. Unique 50/60Hz split (east/west Japan) with HVDC back-to-back links. Post-Fukushima restructuring critical context."},
+  {id:"410",country:"South Korea",flag:"🇰🇷",region:"Asia-Pacific",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Integrated",operator:"KPX · KEPCO",status:"State-controlled",launched:2001,notes:"KPX operates a mandatory pool but KEPCO is the single buyer (monopsony). All generation sells to KEPCO at the System Marginal Price (SMP). No retail competition (0.5% switching rate). 6 KEPCO generation subsidiaries (GENCOs). Fixed capacity payment (CP, ₩/kW-year) to all capacity. 'Third energy transition' reform discussion ongoing but progress limited by KEPCO's financial difficulties."},
+  {id:"702",country:"Singapore",flag:"🇸🇬",region:"Asia-Pacific",structure:"Mandatory Pool",pricing:"Nodal (LMP)",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"EMA · EMC (Energy Market Company)",status:"Liberalized",launched:2003,notes:"National Electricity Market of Singapore (NEMS) uses half-hourly nodal LMP pricing. ~7 GW peak demand — a small but highly sophisticated market. Vesting contracts hedge consumers against price spikes. Full retail contestability since 2018. No cross-border interconnections (island state), so system reliability is entirely self-contained. EMA is regulator and EMC operates the market."},
+  {id:"356",country:"India",flag:"🇮🇳",region:"Asia-Pacific",structure:"Hybrid",pricing:"Zonal",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Accounting",operator:"IEX · PXIL · POSOCO (NLDC/RLDCs)",status:"Transitioning",launched:2008,notes:"Long-term bilateral PPAs dominate (~85%+ of volume); short-term exchange trading via IEX (95% market share) growing. 5 regional zones. Real-time market (RTM) launched 2020. Market-based Economic Dispatch (MBED) reform ongoing. ~35 state DISCOMs with high AT&C losses (~20% nationally). CERC is federal regulator. Green Day-Ahead Market and Green Term-Ahead Market launched 2021 for renewable trading."},
+  {id:"156",country:"China",flag:"🇨🇳",region:"Asia-Pacific",structure:"Hybrid",pricing:"Zonal",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"State Grid · China Southern Grid · Provincial Exchanges",status:"Transitioning",launched:2015,notes:"2015 Reform Document No. 9 initiated provincial spot markets (Guangdong, Shandong, Shanxi most advanced). Government planning still dominates long-term capacity. State Grid covers 26 provinces, China Southern Grid 5 southern provinces. Inter-provincial markets developing but slow. National carbon market (launched 2021) is the primary decarbonisation instrument for power. 'New Power System' concept drives massive renewables integration."},
+  {id:"608",country:"Philippines",flag:"🇵🇭",region:"Asia-Pacific",structure:"Mandatory Pool",pricing:"Nodal (LMP)",capacity:"None / Regulated",balancing:"Market-based",unbundling:"Legal",operator:"IEMOP · NGCP",status:"Transitioning",launched:2006,notes:"Wholesale Electricity Spot Market (WESM) covers Luzon and Visayas; Mindanao market developing. IEMOP (Independent Electricity Market Operator of the Philippines) replaced PEMC in 2018. Electric Power Industry Reform Act (EPIRA 2001) underpins the reform. Market has faced issues with price concentration and manipulation. Retail Competition and Open Access (RCOA) expanding."},
+  {id:"360",country:"Indonesia",flag:"🇮🇩",region:"Asia-Pacific",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"PLN (Perusahaan Listrik Negara)",status:"Regulated",launched:0,notes:"PLN is the vertically integrated state-owned utility serving ~280 million people. IPPs sell exclusively to PLN under PPAs. Electrification rate ~99.6% (2023) after major rural electrification push. 2009 Electricity Law enabled IPP participation but PLN retains transmission/distribution monopoly. Government targets 23% renewables by 2025. Just Energy Transition Partnership (JETP) agreement signed COP26."},
+  {id:"764",country:"Thailand",flag:"🇹🇭",region:"Asia-Pacific",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"EGAT (Electricity Generating Authority of Thailand)",status:"Regulated",launched:0,notes:"Enhanced Single Buyer (ESB) model: EGAT generates, transmits and is single buyer from IPPs/SPPs. MEA (Metropolitan Electricity Authority) and PEA (Provincial Electricity Authority) distribute. ERC is the regulator. Power Development Plan (PDP) governs capacity planning. Solar grew rapidly under VSPP/SPP schemes. Partial retail liberalisation discussion ongoing."},
+  {id:"458",country:"Malaysia",flag:"🇲🇾",region:"Asia-Pacific",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"TNB (Tenaga Nasional Berhad) · Petronas",status:"Transitioning",launched:2015,notes:"MESI (Malaysia Electricity Supply Industry) reforms since 2015 target a competitive wholesale market. Peninsular Malaysia (TNB), Sabah (SESB) and Sarawak (SEB) are separate systems. National Energy Transition Roadmap (NETR 2023) targets 70% renewables by 2050. Large Scale Solar (LSS) auctions introduced competitive generation procurement. Full wholesale market still under development."},
+  {id:"586",country:"Pakistan",flag:"🇵🇰",region:"Asia-Pacific",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"CPPA-G · NTDC · NEPRA",status:"Regulated",launched:0,notes:"Severe 'circular debt' (PKR 2.5 trillion+) as DISCOMs cannot pay CPPA-G who cannot pay IPPs. High capacity payments under take-or-pay CPEC/IPP PPAs despite overcapacity. NEPRA regulates tariffs under multi-year determinations. NTDC operates the transmission grid. Pilot spot market approved for Karachi (K-Electric zone). Privatisation and restructuring of DISCOMs ongoing."},
+
+  // LATIN AMERICA
+  {id:"076",country:"Brazil",flag:"🇧🇷",region:"Latin America",structure:"Mandatory Pool",pricing:"Zonal",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Legal",operator:"CCEE · ONS · ANEEL",status:"Liberalized",launched:2004,notes:"Dual-market structure: regulated ACR (distributors buy via government auctions) and free ACL (large consumers contract directly). 4 submarkets (Southeast, South, Northeast, North). Dominated by hydro (~50% installed capacity). Hydrology risk is the primary price driver — droughts push PLD to the price cap. 2022 Eletrobras privatisation was a landmark structural reform."},
+  {id:"152",country:"Chile",flag:"🇨🇱",region:"Latin America",structure:"Mandatory Pool",pricing:"Nodal (LMP)",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Full",operator:"CEN (Coordinador Eléctrico Nacional)",status:"Liberalized",launched:1982,notes:"World's first electricity market liberalisation (1982, under Pinochet), predating England by 8 years. The 'Chilean Model' influenced subsequent global reforms. North (SING) and South (SIC) interconnected into a single SEN in 2017. World-class solar resources in Atacama (capacity factors >30%). Energy-only in practice despite formal capacity payment mechanism being phased out."},
+  {id:"170",country:"Colombia",flag:"🇨🇴",region:"Latin America",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Explicit Market",balancing:"Market-based",unbundling:"Full",operator:"XM · CREG",status:"Liberalized",launched:1995,notes:"Cargo por Confiabilidad (Reliability Charge) is one of the world's first explicit capacity market mechanisms, introduced 2006. ~65% hydro-dependent; El Niño droughts are major risk events. XM (subsidiary of ISA/Ecopetrol) operates the market and is the system operator. CREG is the regulator. Strong interconnection with Ecuador and Venezuela."},
+  {id:"032",country:"Argentina",flag:"🇦🇷",region:"Latin America",structure:"Mandatory Pool",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"CAMMESA · ENRE",status:"State-controlled",launched:1992,notes:"Had a pioneering wholesale market (CAMMESA, 1992) but prices were frozen after the 2001–02 economic crisis and never fully liberalised. Government controls spot prices (Precios de Nodo) with heavy subsidies. As of 2024, Milei government announced plans for re-liberalisation. CAMMESA is a mixed government-private entity managing the wholesale market under state price controls."},
+  {id:"604",country:"Peru",flag:"🇵🇪",region:"Latin America",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"COES · OSINERGMIN",status:"Transitioning",launched:1993,notes:"Regulated segment (distributors buy at regulated prices) and free segment (large consumers contract directly). COES (Comité de Operación Económica del Sistema) is market operator and system operator. OSINERGMIN regulates. Capacity payment (cargo por potencia) embedded in energy prices. Significant hydro-solar complementarity potential. RER renewable energy auctions have expanded capacity."},
+
+  // MIDDLE EAST & AFRICA
+  {id:"710",country:"South Africa",flag:"🇿🇦",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"Eskom · NERSA",status:"Regulated",launched:0,notes:"Eskom is one of the world's largest vertically integrated utilities and has faced severe financial/operational challenges (load shedding since 2008). Electricity Regulation Amendment Act (2022) enables a wholesale electricity market. IIPSA IPP programme procuring renewables competitively. Wheeling and embedded generation growing rapidly. A functioning wholesale market is 3-5+ years away."},
+  {id:"818",country:"Egypt",flag:"🇪🇬",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"EETC · EEHC",status:"Regulated",launched:0,notes:"Dominated by EEHC (Egyptian Electricity Holding Company) and subsidiaries. Major renewable projects (Benban solar park 1.8 GW, Gulf of Suez wind). Subsidy reform begun 2014. Egypt aims to become regional energy exporter; electricity interconnections with Libya, Jordan, Sudan, Saudi Arabia. Xlinks Morocco-UK project context reflects broader African export ambitions."},
+  {id:"682",country:"Saudi Arabia",flag:"🇸🇦",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"NGSA · SEC",status:"Regulated",launched:0,notes:"SEC (Saudi Electricity Company) dominant, transmission now under NGSA. Vision 2030 drives reform: REPDO manages competitive renewable auctions (NREP). Extremely low domestic prices (subsidised ~$0.048/kWh residential). Plans for a competitive wholesale market under development. NEOM megacity requires innovative market design. Saudi targets 50% renewable electricity by 2030."},
+  {id:"784",country:"UAE",flag:"🇦🇪",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Partial",operator:"ADWEC · DEWA · SEWA",status:"Regulated",launched:1999,notes:"Three main systems: Abu Dhabi (ADWEC single buyer from IPPs), Dubai (DEWA vertically integrated), Northern Emirates. Abu Dhabi introduced competitive IPP auctions 1998, achieving some of the world's lowest solar tariffs (Al Dhafra: $0.013/kWh). IEA member since 2023. No integrated UAE-wide electricity market. Plans for a unified grid and eventual competitive market in long-term development."},
+  {id:"504",country:"Morocco",flag:"🇲🇦",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Partial",operator:"ONEE · MASEN",status:"Transitioning",launched:0,notes:"ONEE is single buyer; MASEN (Moroccan Agency for Sustainable Energy) manages large-scale renewable projects. MENA region leader in renewables: Noor Ouarzazate CSP complex (580 MW), Tarfaya wind (300 MW). Xlinks Morocco-UK Power Project proposes HVDC export of Moroccan solar/wind to UK. Electricity subsidy reform ongoing. Target: 52% renewable electricity by 2030."},
+  {id:"566",country:"Nigeria",flag:"🇳🇬",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"NBET · TCN · NERC",status:"Regulated",launched:2013,notes:"2013 privatisation created 6 GENCOs and 11 DISCOs (from PHCN). Sector remains severely dysfunctional: high AT&C losses (~45%), gas supply bottlenecks, generation trapped at 5-8 GW despite 12 GW+ installed. NBET is the bulk trader. NERC is the regulator. A competitive wholesale market is not operationally feasible in the near term given infrastructure constraints."},
+  {id:"376",country:"Israel",flag:"🇮🇱",region:"Middle East & Africa",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"IEC · NOGA (TSO)",status:"Transitioning",launched:2017,notes:"NOGA (National Electric Grid) established as independent TSO in 2022. Electricity Authority (EA) regulates. Target: IEC's market share to fall to ~50% by 2024. Natural gas sector liberalised earlier (Leviathan and Tamar). Solar penetration growing rapidly (~17% of generation). Balancing market reform linked to regional power trade ambitions (Israel-Cyprus-Greece Euroasia interconnector)."},
+  {id:"398",country:"Kazakhstan",flag:"🇰🇿",region:"Middle East & Africa",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Accounting",operator:"KOREM · KEGOC",status:"State-controlled",launched:2009,notes:"KOREM operates centralised auctions; prices are administratively influenced despite market structures. KEGOC is TSO. Coal-dominant (~60% generation) with growing wind and solar. Part of Central Asian Power System (CAIPS) shared with Kyrgyzstan, Tajikistan, Uzbekistan. Differentiated Capacity Contracts (DCD) support long-term investment. Russia remains major market influence."},
+
+  // EUROPE — ADDITIONAL EU MEMBER STATES
+  {id:"203",country:"Czech Republic",flag:"🇨🇿",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"OTE · ČEPS (TSO)",status:"Liberalized",launched:2002,notes:"OTE (Czech Electricity and Gas Market Operator) is the NEMO and delegated operator for SDAC/SIDC. ČEPS is the fully unbundled TSO. Part of 4M MC until joining SDAC in June 2021. No formal capacity market — adequacy managed through interconnections and an operational reserve. High nuclear share (~40% from Dukovany and Temelín). Consistent net electricity exporter. ČEPS joined Continental European Network flow-based methodology in June 2022."},
+  {id:"348",country:"Hungary",flag:"🇭🇺",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Full",operator:"HUPX · MAVIR (TSO)",status:"Transitioning",launched:2010,notes:"HUPX (Hungarian Power Exchange), established 2010 as a MAVIR subsidiary, is the NEMO. Part of 4M MC / SDAC since 2021. MAVIR is the TSO. MVM Group (state-owned) dominant in generation. Significant state intervention in retail pricing and cross-subsidies. No explicit capacity market, but KAP payments for ancillary services provide capacity incentives. Heavy gas dependence — Hungary has maintained close energy relations with Russia including via TurkStream."},
+  {id:"642",country:"Romania",flag:"🇷🇴",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Legal",operator:"OPCOM · BRM · Transelectrica (TSO)",status:"Transitioning",launched:2000,notes:"OPCOM (Operatorul Pieţei de Energie Electrică, est. 2000) is Romania's primary NEMO; BRM (Bursa Română de Mărfuri) is a second NEMO. Both joined SDAC in 2021. Capacity Market (Piaţa de Capacitate) launched 2022. Transelectrica is the TSO. Significant hydro (Iron Gates / Porţile de Fier), nuclear (Cernavodă CANDU units), wind and coal capacity. Romania has strong renewable potential and is scaling solar/wind aggressively."},
+  {id:"100",country:"Bulgaria",flag:"🇧🇬",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"IBEX · ESO EAD (TSO)",status:"Transitioning",launched:2016,notes:"IBEX (Independent Bulgarian Energy Exchange), established 2014, launched day-ahead market January 2016. Joined SDAC in May 2021, completing the regional coupling. ESO EAD is the TSO. NEK (National Electricity Company) was the former single buyer; sector liberalised. High lignite dependence (Maritsa complex) creates transition challenges. Significant nuclear generation (Kozloduy, Russian VVER-1000 units). Bulgaria is a regional transit hub — ICGB gas interconnector with Greece is energy security milestone."},
+  {id:"703",country:"Slovakia",flag:"🇸🇰",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"OKTE · SEPS (TSO)",status:"Liberalized",launched:2002,notes:"OKTE (short-term electricity market operator, est. 2002) is the NEMO and delegated operator. SEPS (Slovenská elektrizačná prenosová sústava) is the fully unbundled TSO. Part of 4M MC until SDAC integration in 2021. Highest nuclear share in the EU (~55-60% from Bohunice and Mochovce plants). Third unit of Mochovce NPP (440 MW) commenced commercial operation in 2023 after decades of delay — reshaping Slovak generation mix."},
+  {id:"705",country:"Slovenia",flag:"🇸🇮",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"BSP Southpool · Borzen · ELES (TSO)",status:"Liberalized",launched:2001,notes:"Borzen is the delegated electricity market operator (since 2009) and market organiser. BSP Southpool is the power exchange. ELES is the TSO. Part of SDAC. Mixed generation: nuclear (~37% from Krško NPP shared 50/50 with Croatia), hydro (~30%), thermal. ACER (Agency for the Cooperation of Energy Regulators) is headquartered in Ljubljana. Slovenia is geographically central and serves as a key transit hub for power flows between Austria, Italy, Croatia and Hungary."},
+  {id:"191",country:"Croatia",flag:"🇭🇷",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"CROPEX · HROTE · HOPS (TSO)",status:"Transitioning",launched:2016,notes:"CROPEX (Croatian Power Exchange) joined interim SDAC coupling in 2018 and full SDAC in June 2022. HROTE (Croatian Energy Market Operator) is the delegated operator. HOPS is the TSO. Croatia shares Krško NPP with Slovenia (50% share). HEP (Hrvatska Elektroprivreda) remains dominant, state-owned. Wind and solar expanding significantly along Adriatic coast. Part of Energy Community before EU accession in 2013. Joined Core Flow-Based Market Coupling (SDAC) June 2022."},
+  {id:"233",country:"Estonia",flag:"🇪🇪",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Elering (TSO)",status:"Liberalized",launched:2010,notes:"Estonia joined Nord Pool in 2010. Elering is the TSO (fully unbundled from Eesti Energia in 2010). On 8 February 2025, Estonia disconnected from the Soviet-era BRELL ring and synchronised with the Continental European Network — a landmark energy independence milestone. Connected to Finland via Estlink 1 (350 MW, 2006) and Estlink 2 (650 MW, 2013) HVDC cables. Oil shale historically dominant but phasing out rapidly as coal-like generation. Retail market fully competitive."},
+  {id:"428",country:"Latvia",flag:"🇱🇻",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Augstsprieguma tīkls / AST (TSO)",status:"Liberalized",launched:2013,notes:"Latvia joined Nord Pool in April 2013 (the last Baltic state). AST (Augstsprieguma tīkls) is the TSO. Disconnected from BRELL on 8 February 2025, synchronising with Continental Europe. Third Estonia-Latvia high-voltage interconnection (600 MW) completed in 2020, critical for Baltic synchronisation. Latvenergo dominant in generation (mainly hydro from Daugava cascade). Very high renewable share. LV bidding zone sometimes decouples from Nordic due to Estonian-Latvian interconnection constraints."},
+  {id:"440",country:"Lithuania",flag:"🇱🇹",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"Nord Pool · Litgrid (TSO)",status:"Liberalized",launched:2012,notes:"Lithuania joined Nord Pool in June 2012. Litgrid is the TSO (spun off from Lietuvos Energija). Most vocal advocate for early BRELL desynchronisation — disconnected 8 February 2025. Ignalina NPP closed in 2009 under EU accession agreement, making Lithuania heavily import-dependent historically. Connected to Sweden via NordBalt (700 MW, 2015) and to Poland via LitPol Link (500 MW, 2016, expanded 2021). Retail market competitive. LRINKA (Energy regulatory authority) regulates."},
+  {id:"372",country:"Ireland",flag:"🇮🇪",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Explicit Market",balancing:"TSO-led",unbundling:"Full",operator:"SEMO (EirGrid + SONI) · SEMOpx",status:"Liberalized",launched:2007,notes:"The all-island Single Electricity Market (SEM) is unique globally — spanning the Republic of Ireland and Northern Ireland under shared EU market rules, maintained post-Brexit via the Windsor Framework. SEMO (joint venture of EirGrid and SONI) operates the market. CRM (Capacity Remuneration Mechanism) with T-4/T-1 auctions replaced the old capacity payment mechanism in October 2018 (I-SEM). No direct physical SDAC coupling since Brexit. Celtic Interconnector (700 MW, France-Ireland) under construction. 80%+ wind electricity target by 2030."},
+  {id:"442",country:"Luxembourg",flag:"🇱🇺",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Strategic Reserve",balancing:"Market-based",unbundling:"Full",operator:"EPEX SPOT · Creos (TSO)",status:"Liberalized",launched:1999,notes:"Luxembourg forms a single bidding zone with Germany (DE-LU bidding zone, post Austria's 2018 separation). Creos (subsidiary of Encevo Group) is both TSO and DSO. Very small electricity system — essentially integrated into the German market with net electricity imports. 100% renewable electricity target. Significant data centre load growth. Creos is building cross-border connections to France and Belgium. ANRE (ILR - Institut Luxembourgeois de Régulation) is the energy regulator."},
+  {id:"804",country:"Ukraine",flag:"🇺🇦",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"UREM (Market Operator) · Ukrenergo (TSO)",status:"Regulated",launched:2019,notes:"Ukraine launched a competitive WEM (Wholesale Electricity Market) in July 2019 with bilateral contracts, DAM, IDM and balancing markets, implementing the EU Third Energy Package. Emergency synchronisation with Continental European Network in March 2022 (formal integration June 2023). Russian missile attacks since 2022 have destroyed ~9 GW of generation capacity and major substations. Emergency price caps and state-controlled pricing in effect since wartime. Post-war market reconstruction will require comprehensive redesign. International partners have committed $8.5bn for reconstruction."},
+
+  // EUROPE — ENERGY COMMUNITY / CANDIDATE COUNTRIES
+  {id:"688",country:"Serbia",flag:"🇷🇸",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"SEEPEX · EMS (TSO)",status:"Transitioning",launched:2016,notes:"SEEPEX (Serbian Power Exchange) launched 2016. EMS (Electromreža Srbije) is the TSO. EU accession candidate with Energy Community Treaty obligations — implementing EU Target Model. EPS (Elektroprivreda Srbije, state-owned) dominates generation with heavy coal (~65%) dependence. SEEPEX joined SDAC interim coupling. Strong cross-border interconnections with all 7 neighbours. AERS is the energy regulator. Serbia is a key transit node for power flows across the Western Balkans."},
+  {id:"807",country:"North Macedonia",flag:"🇲🇰",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"MEMO · MEPSO (TSO)",status:"Transitioning",launched:2014,notes:"MEMO (Macedonian Energy Market Operator) administers the organised electricity market. MEPSO is the TSO. Energy Community member and EU candidate country. EVN North Macedonia is the distribution company. Significant lignite dependence with ambitious renewable transition plans. Part of Western Balkans electricity market integration — SDAC integration planned. ERC (Energy Regulatory Commission) regulates. Cross-border interconnections with Bulgaria, Greece, Kosovo and Serbia."},
+  {id:"008",country:"Albania",flag:"🇦🇱",region:"Europe",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"ALPEX · OST (TSO)",status:"Transitioning",launched:2019,notes:"ALPEX (Albanian Power Exchange) launched in 2019 as an independent power exchange. Energy Community member and EU candidate. OST (Operator i Sistemit të Transmetimit) is the TSO. ~95% hydro generation makes Albania uniquely vulnerable to drought — severe electricity deficits during dry years. KESH (state hydro generator), OSHEE (distributor). ALPEX joined SDAC interim coupling. Electricity interconnections with Greece (primary) and North Macedonia. ERE is the energy regulator."},
+  {id:"268",country:"Georgia",flag:"🇬🇪",region:"Europe",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Full",operator:"ESCO · GSE (TSO)",status:"Transitioning",launched:2006,notes:"ESCO (Electricity System Commercial Operator) operates the balancing market and short-term trades. GSE (Georgian State Electrosystem) is the TSO and is fully ownership-unbundled. Energy Community member and CEER observer. ~80% hydro generation — major seasonal imbalance (summer surplus, winter deficit). Key electricity exporter to Armenia, Azerbaijan and Turkey. GNERC (Georgian National Energy and Water Supply Regulatory Commission) is the regulator. EU-Georgia Association Agreement drives market reform."},
+
+  // MIDDLE EAST
+  {id:"364",country:"Iran",flag:"🇮🇷",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"IGMC (Iran Grid Management Company) · IREX",status:"State-controlled",launched:2003,notes:"Iran nominally has a wholesale electricity market (IEM) and Power Exchange (IREX, est. 2008), but in practice government controls prices via heavy subsidies. IGMC manages dispatch and grid. Tavanir is the vertically integrated state authority for generation/transmission/distribution. Chronic overcapacity relative to actual deliverable output due to fuel supply shortages. Severe summer blackouts caused by gas shortages for thermal plants and reduced hydro. International sanctions severely constrain technology imports and investment."},
+  {id:"400",country:"Jordan",flag:"🇯🇴",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"NEPCO · ERC",status:"Transitioning",launched:0,notes:"NEPCO (National Electric Power Company) is the single buyer and transmission operator. ERC (Electricity Regulatory Commission) sets tariffs. IPPs sell to NEPCO under long-term PPAs; competitive renewable energy auctions (RURA managed). ~30% renewable electricity (wind + solar growing rapidly). Jordan interconnected with Egypt, Syria (disrupted), Iraq, Saudi Arabia and Palestinian Authority. Target: 50% renewable by 2030. High electricity costs relative to regional peers."},
+  {id:"634",country:"Qatar",flag:"🇶🇦",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"KAHRAMAA · QEWC",status:"Regulated",launched:0,notes:"KAHRAMAA (Qatar General Electricity and Water Corporation) controls transmission, distribution and acts as single buyer from IPPs under long-term PPAs. QEWC (Qatar Electricity and Water Company) and other entities generate under PPAs. Heavily subsidised tariffs (among world's lowest per capita). 100% gas-fired generation with no cross-border interconnections. World's largest LNG exporter but domestic electricity is entirely gas-to-power. No plans for a competitive electricity market in the near term. FIFA World Cup 2022 required significant grid expansion."},
+
+  // ASIA-PACIFIC — ADDITIONAL
+  {id:"704",country:"Vietnam",flag:"🇻🇳",region:"Asia-Pacific",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Accounting",operator:"VCGM · NLDC (newly independent) · EVN",status:"Transitioning",launched:2012,notes:"Vietnam launched a pilot Competitive Generation Market (VCGM) in 2012 with EVN as single buyer. Full competitive wholesale and retail market targets repeatedly delayed. New Electricity Law 2024 and Politburo Resolution 70 (2025) accelerate reform. The National Load Dispatch Centre (NLDC) was separated from EVN in 2024 as the new National Power System and Electricity Market Operation Company. Direct Power Purchase Agreements (DPPA, Decree 80/2024) introduced July 2024. Target: competitive retail market by 2027. EVN retains dominant but reducing role."},
+  {id:"050",country:"Bangladesh",flag:"🇧🇩",region:"Asia-Pacific",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"BPDB · PGCB (TSO)",status:"Regulated",launched:0,notes:"BPDB (Bangladesh Power Development Board) is the dominant vertically integrated utility and single buyer. PGCB (Power Grid Company of Bangladesh) manages transmission. DESA, DESCO and WZPDC distribute in different areas. Rapid electrification success — access rate reached ~97% by 2023 from <50% in 2010. Heavy reliance on expensive rental/quick-rental IPPs creates high capacity costs. High transmission and distribution losses (~10-12%). Fuel supply security for gas-fired plants remains a structural challenge."},
+  {id:"860",country:"Uzbekistan",flag:"🇺🇿",region:"Asia-Pacific",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Accounting",operator:"Sistema Operator · National Electricity Grid",status:"Transitioning",launched:0,notes:"Electricity sector reform underway since 2019. Gencos separated from JSC Uzbekenergo. Sistema Operator established as independent dispatch. Day-ahead market development planned — target liberalisation by 2030. Significant renewable energy potential driving rapid solar/wind investment (Masdar, ACWA Power, Saudi Aramco active). Part of Central Asian Power System (CAIPS). Large hydropower exports to Afghanistan and Pakistan planned. Significant gas-to-power with domestic gas supply declining. Energy Ministry drives reform agenda."},
+
+  // LATIN AMERICA — ADDITIONAL
+  {id:"858",country:"Uruguay",flag:"🇺🇾",region:"Latin America",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"ADME · UTE (transmission/distribution monopoly)",status:"Transitioning",launched:2002,notes:"ADME (Administración del Mercado Eléctrico) administers the wholesale electricity market (MMEE) since 2002. UTE (state-owned) retains transmission and distribution monopoly but generation is open to private investors. A Mercado Spot and Term Contract Market operate. 99%+ renewable electricity in 2024: hydro 50%, wind 33%, biomass 13%, solar 3%. Major net exporter to Argentina and Brazil in favourable years. World-class example of rapid renewable transition (completed 2013-2018). URSEA is the energy regulator."},
+  {id:"218",country:"Ecuador",flag:"🇪🇨",region:"Latin America",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Legal",operator:"CENACE · ARCONEL (regulator)",status:"Transitioning",launched:1999,notes:"CENACE (Centro Nacional de Control de Energía) operates the wholesale market and dispatch since 1999. ~80% hydro generation makes Ecuador highly vulnerable to El Niño droughts — severe rolling blackouts in 2023-24. Electricity is a constitutional right (2008 Constitution). Cross-subsidies and regulated residential tariffs. Electricity interconnections with Colombia (500 MW) and Peru. IPPs sell via PPAs or spot market. ARCONEL/ARCERNNR regulate. Significant expansion of Coca Codo Sinclair HPP (1.5 GW) and others."},
+  {id:"068",country:"Bolivia",flag:"🇧🇴",region:"Latin America",structure:"Mandatory Pool",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Partial",operator:"CNDC · AETN (regulator)",status:"Transitioning",launched:1994,notes:"Bolivia liberalised its electricity sector in 1994 (creating competitive dispatch via CNDC), then partially reversed course when ENDE was re-nationalised in 2010. The wholesale market (SIN - Sistema Interconectado Nacional) continues with merit-order dispatch. CNDC (Comité Nacional de Despacho de Carga) is the market and system operator. ENDE now dominates generation but private generators still participate. Gas-to-power dominant with significant hydro. Domestic gas reserves declining, affecting generation security. AETN regulates."},
+  {id:"600",country:"Paraguay",flag:"🇵🇾",region:"Latin America",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"ANDE · ANDE (TSO)",status:"Regulated",launched:0,notes:"ANDE (Administración Nacional de Electricidad) is the vertically integrated state utility. ANDE is the largest exporter of electricity in the world relative to its population — ~97% of generation comes from Itaipú (14 GW, world's second-largest HPP, shared with Brazil) and Yacyretá (3.1 GW, shared with Argentina). Paraguay sells its surplus Itaipú share to Brazil and its Yacyretá share to Argentina. Domestic tariffs are among the world's cheapest. No private electricity market. Industry attracted by ultra-cheap electricity (cryptocurrency mining, data centres, aluminium smelting)."},
+  {id:"862",country:"Venezuela",flag:"🇻🇪",region:"Latin America",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"Corpoelec",status:"State-controlled",launched:0,notes:"Corpoelec (Corporación Eléctrica Nacional) is the vertically integrated state utility, nationalised in 2007 under Chávez. Once a model hydro-dependent grid, Venezuela's electricity system has collapsed due to chronic underinvestment, corruption, economic crisis and political instability. Nationwide blackouts of days to weeks are common. The 10.2 GW Guri HPP (Simón Bolívar) — once one of the world's largest — operates well below capacity. Virtually no private investment or market mechanisms exist. International sanctions and economic isolation compound infrastructure decay."},
+  {id:"591",country:"Panama",flag:"🇵🇦",region:"Latin America",structure:"Voluntary Pool / Bilateral",pricing:"Single Zone",capacity:"Capacity Payment",balancing:"TSO-led",unbundling:"Full",operator:"ETESA / CND · ASEP (regulator)",status:"Liberalized",launched:1998,notes:"Panama privatised generation and distribution in 1998 — one of the first in Central America. ETESA (transmission) is state-owned; CND (Centro Nacional de Despacho) dispatches. Three private distribution companies (Naturgy, AES, Elektra Noreste). Part of the SIEPAC regional interconnection (Central American Regional Electricity Market - MER). APC (Capacity Price Agreement) mechanism provides adequacy signals. Strong hydro base diversifying into solar and wind. ASEP is the regulator."},
+  {id:"188",country:"Costa Rica",flag:"🇨🇷",region:"Latin America",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"ICE · CENCE (dispatch)",status:"Regulated",launched:0,notes:"ICE (Instituto Costarricense de Electricidad) is the dominant vertically integrated state utility. ARESEP (Autoridad Reguladora de los Servicios Públicos) regulates tariffs. Four distribution cooperatives also serve rural areas. ~99% renewable electricity (hydro ~65%, wind ~15%, geothermal ~13%, solar ~5%). Consistently one of the world's greenest electricity systems. Strong political resistance to liberalisation. Part of SIEPAC Central American interconnection. A national referendum would likely be required to introduce retail competition — not on the near-term agenda."},
+
+  // AFRICA — ADDITIONAL
+  {id:"404",country:"Kenya",flag:"🇰🇪",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"KPLC · KenGen · KETRACO (TSO)",status:"Transitioning",launched:0,notes:"Energy (Electricity Market, Bulk Supply and Open Access) Regulations 2024 ended KPLC's distribution monopoly and enabled private distributors and open access — a landmark reform. KPLC remains dominant single buyer under PPAs. KenGen (70% government-owned) is the major generator; KETRACO is the independent transmission company. ~85-90% renewable electricity (geothermal, hydro, wind, solar) — one of Africa's greenest grids. EPRA regulates tariffs. Africa's most advanced sub-Saharan power sector reform programme. Electricity access ~77% of households."},
+  {id:"231",country:"Ethiopia",flag:"🇪🇹",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"EEP · EEU",status:"Regulated",launched:0,notes:"EEP (Ethiopian Electric Power) generates and transmits; EEU (Ethiopian Electric Utility) distributes and retails. Building the Grand Ethiopian Renaissance Dam (GERD, 5.15 GW on the Blue Nile) — Africa's largest hydropower plant. Highly controversial with Egypt and Sudan over Nile water rights. Electricity access improved dramatically (~50%+ of population). Exports to Djibouti, Sudan, Kenya and Tanzania via EAPP interconnections. Domestic tariffs heavily subsidised at ~$0.01/kWh. No wholesale market — state monopoly controls everything."},
+  {id:"288",country:"Ghana",flag:"🇬🇭",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Legal",operator:"GRIDCo · ECG · VRA",status:"Regulated",launched:0,notes:"GRIDCo (Ghana Grid Company) separated from VRA (Volta River Authority) in 2006 as independent transmission company. ECG (Electricity Company of Ghana) distributes in the south; NEDCo in the north. PURC (Public Utilities Regulatory Commission) sets tariffs. ~80% electricity access. Significant excess installed capacity (~5.5 GW) relative to effective demand (~2.5 GW) due to overbuilding of thermal plants. High AT&C losses (~25%). Akosombo dam (Volta River) is the hydro backbone. IPP procurement competitive but bilateral PPAs with ECG."},
+  {id:"788",country:"Tunisia",flag:"🇹🇳",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"STEG · ANME",status:"Regulated",launched:0,notes:"STEG (Société Tunisienne de l'Électricité et du Gaz) is the vertically integrated state utility. Privatisation discussions have had limited progress. Interconnections with Algeria and Libya. Major EU-MENA electricity interconnection ambitions — the Italy-Tunisia ELMED undersea HVDC cable (600 MW) approved in 2024, set to become the first high-voltage direct interconnection between North Africa and Europe. ANME promotes renewable energy. Tunisia targets 35% renewable electricity by 2030."},
+  {id:"012",country:"Algeria",flag:"🇩🇿",region:"Middle East & Africa",structure:"Regulated",pricing:"Cost-of-Service",capacity:"None / Regulated",balancing:"TSO-led",unbundling:"Integrated",operator:"Sonelgaz · GRTE (TSO)",status:"State-controlled",launched:0,notes:"Sonelgaz is the dominant state-owned vertically integrated utility. GRTE (Gestionnaire du Réseau de Transport de l'Électricité) is a subsidiary managing transmission. An electricity market reform law was passed in 2002 allowing IPPs and competition, but liberalisation has not been meaningfully implemented. CREG (Commission de Régulation de l'Électricité et du Gaz) regulates. Heavily subsidised domestic electricity prices funded by gas export revenues. Significant solar potential (Sahara) — ambitious renewable energy programme underway. Interconnected with Morocco and Tunisia."}
+];
+
+// ── LOOKUPS ───────────────────────────────────────────────────────────────────
+const dataLookup = {};
+DATA.forEach(d => { dataLookup[d.id.padStart(3,'0')] = d; dataLookup[d.id] = d; });
+
+// ── BADGE HELPERS ─────────────────────────────────────────────────────────────
+function structBadge(s){
+  const m={'Mandatory Pool':'pool','Voluntary Pool / Bilateral':'vol','Bilateral':'bilat','Hybrid':'hyb','Regulated':'reg'};
+  return `<span class="bdg bdg-${m[s]||'reg'}">${s}</span>`;
+}
+function priceBadge(s){
+  const m={'Nodal (LMP)':'nodal','Zonal':'zonal','Single Zone':'single','Cost-of-Service':'cos'};
+  return `<span class="bdg bdg-${m[s]||'cos'}">${s}</span>`;
+}
+function capBadge(s){
+  const m={'Explicit Market':'explic','Capacity Payment':'cappay','Strategic Reserve':'stratres','Energy-Only':'eo','None / Regulated':'nocap'};
+  return `<span class="bdg bdg-${m[s]||'nocap'}">${s}</span>`;
+}
+function statBadge(s){
+  const m={'Liberalized':'lib','Transitioning':'trans','Regulated':'regu','State-controlled':'state'};
+  return `<span class="bdg bdg-${m[s]||'regu'}">${s}</span>`;
+}
+function balBadge(s){
+  const m={'Market-based':'mb','TSO-led':'tso','Hybrid':'hbal'};
+  return `<span class="bdg bdg-${m[s]||'tso'}">${s}</span>`;
+}
+function unbBadge(s){
+  const m={'Full':'full','Legal':'legal','Accounting':'acc','Integrated':'integ','Partial':'acc'};
+  return `<span class="bdg bdg-${m[s]||'integ'}">${s}</span>`;
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+function buildStats(){
+  const total = DATA.length;
+  const lib = DATA.filter(d=>d.status==='Liberalized').length;
+  const nodal = DATA.filter(d=>d.pricing==='Nodal (LMP)').length;
+  const explicitCM = DATA.filter(d=>d.capacity==='Explicit Market').length;
+  const fullUnb = DATA.filter(d=>d.unbundling==='Full').length;
+  const eo = DATA.filter(d=>d.capacity==='Energy-Only').length;
+  const trans = DATA.filter(d=>d.status==='Transitioning').length;
+  const mktB = DATA.filter(d=>d.balancing==='Market-based').length;
+  const cards = [
+    {cls:'a', n:total, l:'Jurisdictions covered', s:'End-2025 verified'},
+    {cls:'g', n:lib, l:'Fully liberalised', s:`${Math.round(lib/total*100)}% of coverage`},
+    {cls:'b', n:nodal, l:'Nodal (LMP) pricing', s:'Locational marginal'},
+    {cls:'t', n:explicitCM, l:'Explicit capacity market', s:'Formal CM auctions'},
+    {cls:'o', n:eo, l:'Energy-only markets', s:'No capacity mechanism'},
+    {cls:'p', n:fullUnb, l:'Fully unbundled', s:'Ownership separation'},
+    {cls:'gr', n:trans, l:'Transitioning', s:'Active reform process'},
+    {cls:'r', n:mktB, l:'Market-based balancing', s:'Competitive balancing'}
+  ];
+  document.getElementById('statsRow').innerHTML = cards.map(c=>`
+    <div class="sc ${c.cls}">
+      <div class="sn">${c.n}</div>
+      <div class="sl">${c.l}</div>
+      <div class="ss">${c.s}</div>
+    </div>`).join('');
+}
+
+// ── REGIONAL ──────────────────────────────────────────────────────────────────
+function buildRegional(){
+  const regions = ['North America','Europe','Asia-Pacific','Latin America','Middle East & Africa'];
+  const shorts = ['N. America','Europe','Asia-Pacific','Lat. America','ME & Africa'];
+  document.getElementById('regRow').innerHTML = regions.map((r,i)=>{
+    const n = DATA.filter(d=>d.region===r).length;
+    const lib = DATA.filter(d=>d.region===r&&d.status==='Liberalized').length;
+    return `<div class="reg-card">
+      <div class="reg-name">${shorts[i]}</div>
+      <div class="reg-num">${n}</div>
+      <div class="reg-sub">${lib} liberalised · ${n-lib} regulated/transitioning</div>
+    </div>`;
+  }).join('');
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+function buildCharts(){
+  const structs = ['Mandatory Pool','Voluntary Pool / Bilateral','Bilateral','Hybrid','Regulated'];
+  const sCols = ['#3a70c8','#4a8ab8','#6b6b78','#c47a22','#949498'];
+  const sCnt = structs.map(s=>DATA.filter(d=>d.structure===s).length);
+  new Chart(document.getElementById('chartStruct'),{type:'doughnut',data:{labels:structs,datasets:[{data:sCnt,backgroundColor:sCols,borderWidth:2,borderColor:'#fffdf8'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'62%'}});
+  document.getElementById('lgStruct').innerHTML = structs.map((s,i)=>`<div class="cl-item"><div class="cl-sq" style="background:${sCols[i]}"></div>${s} <span style="color:var(--text3);margin-left:3px">(${sCnt[i]})</span></div>`).join('');
+
+  const prices = ['Nodal (LMP)','Zonal','Single Zone','Cost-of-Service'];
+  const pCols = ['#2a7a4e','#3a70c8','#4a8ab8','#b83838'];
+  const pCnt = prices.map(p=>DATA.filter(d=>d.pricing===p).length);
+  new Chart(document.getElementById('chartPrice'),{type:'doughnut',data:{labels:prices,datasets:[{data:pCnt,backgroundColor:pCols,borderWidth:2,borderColor:'#fffdf8'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'62%'}});
+  document.getElementById('lgPrice').innerHTML = prices.map((p,i)=>`<div class="cl-item"><div class="cl-sq" style="background:${pCols[i]}"></div>${p} <span style="color:var(--text3);margin-left:3px">(${pCnt[i]})</span></div>`).join('');
+
+  // Capacity by region stacked bar
+  const regions = ['N. America','Europe','Asia-Pacific','Lat. America','ME & Africa'];
+  const regKeys = ['North America','Europe','Asia-Pacific','Latin America','Middle East & Africa'];
+  const caps = ['Explicit Market','Capacity Payment','Strategic Reserve','Energy-Only','None / Regulated'];
+  const capCols = ['#2a7a4e','#4a8ab8','#3a70c8','#c47a22','#949498'];
+  const datasets = caps.map((c,i)=>({label:c,data:regKeys.map(r=>DATA.filter(d=>d.region===r&&d.capacity===c).length),backgroundColor:capCols[i],borderWidth:1,borderColor:'#fffdf8'}));
+  new Chart(document.getElementById('chartCap'),{type:'bar',data:{labels:regions,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{family:'JetBrains Mono',size:9},padding:8,boxWidth:10}}},scales:{x:{stacked:true,ticks:{font:{family:'JetBrains Mono',size:9},color:'#968b76'},grid:{color:'rgba(26,22,18,.05)'}},y:{stacked:true,ticks:{font:{family:'JetBrains Mono',size:9},color:'#968b76',stepSize:1},grid:{color:'rgba(26,22,18,.08)'}}}}});
+}
+
+// ── MAP ───────────────────────────────────────────────────────────────────────
+let colorMode = 'structure';
+let pathSel;
+
+function getColor(d){
+  const rec = dataLookup[String(d.id).padStart(3,'0')];
+  if(!rec) return '#d8cdb8';
+  if(colorMode==='structure'){
+    return {
+      'Mandatory Pool':'#3a70c8','Voluntary Pool / Bilateral':'#4a8ab8',
+      'Bilateral':'#6b6b78','Hybrid':'#c47a22','Regulated':'#949498'
+    }[rec.structure]||'#d8cdb8';
+  }
+  if(colorMode==='pricing'){
+    return {'Nodal (LMP)':'#2a7a4e','Zonal':'#3a70c8','Single Zone':'#4a8ab8','Cost-of-Service':'#b83838'}[rec.pricing]||'#d8cdb8';
+  }
+  if(colorMode==='capacity'){
+    return {'Explicit Market':'#2a7a4e','Capacity Payment':'#4a8ab8','Strategic Reserve':'#3a70c8','Energy-Only':'#c47a22','None / Regulated':'#949498'}[rec.capacity]||'#d8cdb8';
+  }
+  if(colorMode==='status'){
+    return {'Liberalized':'#2a7a4e','Transitioning':'#3a70c8','Regulated':'#c47a22','State-controlled':'#b83838'}[rec.status]||'#d8cdb8';
+  }
+  if(colorMode==='unbundling'){
+    return {'Full':'#2a7a4e','Legal':'#3a70c8','Accounting':'#c47a22','Partial':'#d4822a','Integrated':'#b83838'}[rec.unbundling]||'#d8cdb8';
+  }
+  return '#d8cdb8';
+}
+
+function setMode(m, btn){
+  colorMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(pathSel) pathSel.attr('fill', d=>getColor(d));
+  buildMapLegend();
+}
+
+function buildMapLegend(){
+  const leg = document.getElementById('mapLegend');
+  const configs = {
+    structure:{label:'Market Structure',items:[{c:'#3a70c8',l:'Mandatory Pool'},{c:'#4a8ab8',l:'Voluntary Pool/Bilateral'},{c:'#6b6b78',l:'Bilateral'},{c:'#c47a22',l:'Hybrid'},{c:'#949498',l:'Regulated'},{c:'#d8cdb8',l:'No Data'}]},
+    pricing:{label:'Pricing Model',items:[{c:'#2a7a4e',l:'Nodal (LMP)'},{c:'#3a70c8',l:'Zonal'},{c:'#4a8ab8',l:'Single Zone'},{c:'#b83838',l:'Cost-of-Service'},{c:'#d8cdb8',l:'No Data'}]},
+    capacity:{label:'Capacity Mechanism',items:[{c:'#2a7a4e',l:'Explicit Market'},{c:'#4a8ab8',l:'Capacity Payment'},{c:'#3a70c8',l:'Strategic Reserve'},{c:'#c47a22',l:'Energy-Only'},{c:'#949498',l:'None/Regulated'},{c:'#d8cdb8',l:'No Data'}]},
+    status:{label:'Liberalisation Status',items:[{c:'#2a7a4e',l:'Liberalized'},{c:'#3a70c8',l:'Transitioning'},{c:'#c47a22',l:'Regulated'},{c:'#b83838',l:'State-controlled'},{c:'#d8cdb8',l:'No Data'}]},
+    unbundling:{label:'Unbundling Status',items:[{c:'#2a7a4e',l:'Full'},{c:'#3a70c8',l:'Legal'},{c:'#c47a22',l:'Accounting'},{c:'#d4822a',l:'Partial'},{c:'#b83838',l:'Integrated'},{c:'#d8cdb8',l:'No Data'}]}
+  };
+  const cfg = configs[colorMode];
+  leg.innerHTML = `<span class="ml-label">${cfg.label}</span><div class="ml-items">${cfg.items.map(x=>`<span class="ml-item"><span class="ml-dot" style="background:${x.c}"></span>${x.l}</span>`).join('')}</div>`;
+}
+
+async function buildMap(){
+  const outer = document.getElementById('mapOuter');
+  const svg = d3.select('#mapSvg');
+  const W = outer.clientWidth||900;
+  const H = Math.min(Math.max(W*0.48,320),520);
+  svg.attr('height',H);
+  const proj = d3.geoNaturalEarth1().scale(W/6.3).translate([W/2,H/2]);
+  const path = d3.geoPath(proj);
+  svg.append('rect').attr('width','100%').attr('height',H).attr('fill','#c4d4e6');
+  const grat = d3.geoGraticule()();
+  svg.append('path').datum(grat).attr('d',path).attr('fill','none').attr('stroke','#a0b4c8').attr('stroke-width',.25);
+  let world;
+  try{world=await d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');}
+  catch(e){svg.append('text').attr('x',W/2).attr('y',H/2).attr('text-anchor','middle').attr('fill','#f87171').attr('font-size',12).text('Map failed to load — check internet connection');return;}
+  const countries = topojson.feature(world,world.objects.countries);
+  const borders = topojson.mesh(world,world.objects.countries,(a,b)=>a!==b);
+  const zoom = d3.zoom().scaleExtent([1,8]).on('zoom',e=>g.attr('transform',e.transform));
+  svg.call(zoom);
+  const g = svg.append('g');
+  const tip = document.getElementById('mapTooltip');
+  pathSel = g.selectAll('path.country').data(countries.features).join('path')
+    .attr('class','country').attr('d',path)
+    .attr('fill',d=>getColor(d))
+    .attr('stroke','#b0a898').attr('stroke-width',.4)
+    .style('cursor',d=>dataLookup[String(d.id).padStart(3,'0')]?'pointer':'default')
+    .on('mousemove',function(event,d){
+      const rec = dataLookup[String(d.id).padStart(3,'0')];
+      if(!rec){tip.style.opacity='0';return;}
+      d3.select(this).raise().attr('stroke','#1e4fa0').attr('stroke-width',1.8);
+      const cv = colorMode==='structure'?rec.structure:colorMode==='pricing'?rec.pricing:colorMode==='capacity'?rec.capacity:colorMode==='unbundling'?`Unbundling: ${rec.unbundling}`:rec.status;
+      tip.innerHTML=`<div class="mtt-name">${rec.flag} ${rec.country}</div><div style="color:var(--text3);font-size:.58rem">${rec.region}</div><div style="margin-top:4px;font-size:.62rem">${cv}</div><div style="font-size:.58rem;color:var(--text3);margin-top:2px">${rec.pricing} · ${rec.capacity}</div>`;
+      tip.style.left=(event.clientX+14)+'px';tip.style.top=(event.clientY-10)+'px';tip.style.opacity='1';
+    })
+    .on('mouseleave',function(){d3.select(this).attr('stroke','#b0a898').attr('stroke-width',.4);tip.style.opacity='0';})
+    .on('click',function(event,d){const rec=dataLookup[String(d.id).padStart(3,'0')];if(rec)showPanel(rec);});
+  g.append('path').datum(borders).attr('d',path).attr('fill','none').attr('stroke','#968b78').attr('stroke-width',.3);
+  const zc = svg.append('g').attr('transform',`translate(${W-46},${H-80})`);
+  [{sym:'+',dy:0,fn:()=>svg.transition().call(zoom.scaleBy,1.5)},{sym:'−',dy:26,fn:()=>svg.transition().call(zoom.scaleBy,.67)},{sym:'⌂',dy:52,fn:()=>svg.transition().call(zoom.transform,d3.zoomIdentity)}].forEach(b=>{
+    const bg=zc.append('g').style('cursor','pointer').on('click',b.fn);
+    bg.append('rect').attr('y',b.dy).attr('width',22).attr('height',22).attr('rx',3).attr('fill','#fffdf8').attr('stroke','rgba(26,22,18,.18)').attr('stroke-width',.6);
+    bg.append('text').attr('x',11).attr('y',b.dy+15).attr('text-anchor','middle').attr('fill','#52483e').attr('font-family','JetBrains Mono').attr('font-size',12).text(b.sym);
+  });
+  buildMapLegend();
+}
+
+// ── COUNTRY PANEL ─────────────────────────────────────────────────────────────
+function showPanel(rec){
+  document.getElementById('cpName').textContent = `${rec.flag} ${rec.country}`;
+  document.getElementById('cpRegion').textContent = rec.region;
+  document.getElementById('cpBody').innerHTML = `
+    <div class="cp-row"><div class="cp-label">Market Operator(s)</div><div class="cp-company">${rec.operator}</div></div>
+    <div class="cp-divider"></div>
+    <div class="cp-row2">
+      <div><div class="cp-label">Market Launched</div><div class="cp-val" style="font-size:.8rem;font-weight:600;color:var(--amber)">${rec.launched||'—'}</div></div>
+      <div><div class="cp-label">Liberalisation Status</div><div style="margin-top:3px">${statBadge(rec.status)}</div></div>
+    </div>
+    <div class="cp-divider"></div>
+    <div class="cp-row">
+      <div class="cp-label">Market Structure</div>
+      <div style="margin-top:3px">${structBadge(rec.structure)}</div>
+    </div>
+    <div class="cp-row">
+      <div class="cp-label">Pricing Model</div>
+      <div style="margin-top:3px">${priceBadge(rec.pricing)}</div>
+    </div>
+    <div class="cp-row">
+      <div class="cp-label">Capacity Mechanism</div>
+      <div style="margin-top:3px">${capBadge(rec.capacity)}</div>
+    </div>
+    <div class="cp-divider"></div>
+    <div class="cp-row2">
+      <div><div class="cp-label">Balancing Design</div><div style="margin-top:3px">${balBadge(rec.balancing)}</div></div>
+      <div><div class="cp-label">Unbundling</div><div style="margin-top:3px">${unbBadge(rec.unbundling)}</div></div>
+    </div>
+    <div class="cp-divider"></div>
+    <div class="cp-row"><div class="cp-label">Notes</div><div class="cp-val" style="font-size:.62rem;color:var(--text3);line-height:1.6">${rec.notes}</div></div>
+  `;
+  document.getElementById('countryPanel').classList.add('open');
+}
+function closePanel(){document.getElementById('countryPanel').classList.remove('open');}
+document.addEventListener('click',e=>{if(!e.target.closest('#countryPanel')&&!e.target.closest('#mapSvg'))closePanel();});
+
+// ── TABLE ─────────────────────────────────────────────────────────────────────
+let sortCol = 'country', sortAsc = true;
+function sortBy(col){
+  if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}
+  document.querySelectorAll('th').forEach(t=>t.className='');
+  document.getElementById('th-'+col.replace(' ',''))&&(document.getElementById('th-'+col.replace(' ','')).className=sortAsc?'sa':'sd');
+  render();
+}
+function render(){
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const reg = document.getElementById('regFilter').value;
+  const str = document.getElementById('structFilter').value;
+  const pri = document.getElementById('priceFilter').value;
+  const cap = document.getElementById('capFilter').value;
+  const sta = document.getElementById('statFilter').value;
+  let rows = DATA.filter(d=>{
+    if(q && !d.country.toLowerCase().includes(q) && !d.operator.toLowerCase().includes(q)) return false;
+    if(reg && d.region!==reg) return false;
+    if(str && d.structure!==str) return false;
+    if(pri && d.pricing!==pri) return false;
+    if(cap && d.capacity!==cap) return false;
+    if(sta && d.status!==sta) return false;
+    return true;
+  });
+  rows.sort((a,b)=>{
+    let va=a[sortCol]||'', vb=b[sortCol]||'';
+    if(typeof va==='number') return sortAsc?va-vb:vb-va;
+    return sortAsc?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));
+  });
+  document.getElementById('tblCount').textContent = `${rows.length} of ${DATA.length} jurisdictions`;
+  document.getElementById('noData').style.display = rows.length?'none':'block';
+  document.getElementById('mainTbl').style.display = rows.length?'':'none';
+  document.getElementById('tblBody').innerHTML = rows.map(d=>`
+    <tr onclick="showPanel(DATA.find(x=>x.id==='${d.id}'))" style="cursor:pointer;">
+      <td><span class="td-flag">${d.flag}</span><span class="td-country">${d.country}</span><div class="td-op">${d.operator.split('·')[0].trim()}</div></td>
+      <td>${d.region}</td>
+      <td>${structBadge(d.structure)}</td>
+      <td>${priceBadge(d.pricing)}</td>
+      <td>${capBadge(d.capacity)}</td>
+      <td>${balBadge(d.balancing)}</td>
+      <td>${unbBadge(d.unbundling)}</td>
+      <td>${statBadge(d.status)}</td>
+      <td style="color:var(--text3)">${d.launched||'—'}</td>
+    </tr>`).join('');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  buildStats(); buildRegional(); buildCharts(); render(); buildMap();
+  ['searchInput','regFilter','structFilter','priceFilter','capFilter','statFilter'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.addEventListener('input',render); el.addEventListener('change',render);
+  });
+  document.getElementById('th-country').className='sa';
+});
+</script>
+</body>
+</html>
